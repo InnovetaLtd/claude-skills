@@ -34,7 +34,7 @@
 body { background: var(--bg); color: var(--ink); font: 16px/1.5 var(--f-body);
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
-.wrap { max-width: 980px; margin: 0 auto; padding-block: 20px 48px; display: grid; gap: 20px; }
+.wrap { max-width: 980px; margin: 0 auto; padding-block: 20px 48px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
 h1, h2, h3 { text-wrap: balance; margin: 0; line-height: 1.2; }
 h1 { font-size: 1.6rem; }
 h2 { font-size: 1.2rem; }
@@ -71,9 +71,9 @@ nav.strip a[class*="state-"]:not(.state-open) { background: var(--st-soft); colo
 .zero h2 { color: var(--bad); font-size: 1rem; }
 .zero ul { margin: 0; padding-left: 20px; }
 
-article.check { background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+article.check { grid-template-columns: minmax(0, 1fr); background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
   padding: 16px; display: grid; gap: 12px; scroll-margin-top: 72px; min-width: 0; }
-.check-top { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; align-items: start; }
+.check-top { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px; align-items: start; }
 .num { font: 700 1.5rem/1 var(--f-mono); color: var(--accent); grid-row: span 2; padding-top: 2px; }
 .ids { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { font: 500 .75rem var(--f-mono); padding: 1px 8px; border-radius: 6px; border: 1px solid var(--line); color: var(--muted); }
@@ -97,13 +97,14 @@ ol.steps figcaption::before { content: counter(step) ". "; font: 700 .85rem var(
 .chip.same { border-color: var(--ok); color: var(--ok); justify-self: start; }
 .chip.changes { border-color: var(--mark); color: var(--mark); justify-self: start; }
 .frame { position: relative; display: block; line-height: 0; padding-left: 10px; }
-.frame img { display: block; }
+.stage { position: relative; display: block; }
+.frame img { display: block; box-sizing: border-box; }
 /* A change is ringed just OUTSIDE its pixels (outline-offset), never tinted: what changed stays
    readable however small it is. A tick in the left gutter finds a small one at a glance. */
 .mark { position: absolute; outline: 2px solid var(--mark); outline-offset: 3px; border-radius: 2px;
   pointer-events: none; }
 .mark.moved { outline: 1px dashed var(--muted); outline-offset: 2px; }
-.tick { position: absolute; left: 0; width: 5px; min-height: 6px; background: var(--mark); border-radius: 2px;
+.tick { position: absolute; left: -10px; width: 5px; min-height: 6px; background: var(--mark); border-radius: 2px;
   pointer-events: none; }
 :root.marks-off .mark, :root.marks-off .tick { display: none; }
 .strip-row { display: flex; gap: 10px; align-items: center; }
@@ -128,6 +129,64 @@ section.summary { background: var(--surface); border: 1px solid var(--line); bor
 .slice { display: grid; gap: 4px; min-width: 0; }
 .slice ul { margin: 0; padding-left: 20px; }
 .status-line { font-size: .85rem; color: var(--muted); }
+.ask { border: 1px solid var(--accent); border-radius: 10px; padding: 12px; display: grid; gap: 6px; }
+.ask b { font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.prep { border-left: 3px solid var(--recheck); padding-left: 12px; display: grid; gap: 4px; }
+.prep ul { margin: 0; padding-left: 20px; }
+
+/* PHONE (:root.phone, set by the script: a narrow screen, or a touch screen held sideways): one check
+   at a time with Back and Next at the thumb, and Ben's answer saved on the page. Nothing here shows at
+   a desk, where he answers in chat and walks the server. */
+.phone-only, nav.foot, .switch.row, .answer, .choices.row { display: none; }
+:root.phone .phone-only { display: inline-flex; }
+:root.phone .desk-only { display: none; }
+:root.phone .wrap { padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px)); gap: 12px; }
+:root.phone:not(.at-start) header.head, :root.phone:not(.at-start) .zero, :root.phone:not(.at-start) .summary { display: none; }
+:root.phone article.check:not(.on) { display: none; }
+:root.phone article.check { padding: 12px; }
+:root.phone ol.steps.many { grid-template-columns: minmax(0, 1fr); }
+:root.phone nav.strip a { min-width: 44px; height: 44px; }
+:root.phone nav.strip a[aria-current] { outline: 2px solid var(--accent); outline-offset: -4px; }
+:root.phone nav.strip a.start { padding: 0 10px; font-family: var(--f-body); }
+:root.phone nav.foot { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; position: fixed;
+  inset: auto 0 0; z-index: 8; background: var(--surface); border-top: 1px solid var(--line); padding-block: 8px calc(8px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.btn { min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface);
+  color: var(--ink); font: 700 .95rem var(--f-body); cursor: pointer; }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn:focus-visible, .answer textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.btn[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.foot .btn.next { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+:root.phone .answer { display: grid; gap: 8px; }
+:root.phone .choices.row { display: flex; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; }
+.row .btn { flex: 1 1 auto; }
+.answer textarea { width: 100%; box-sizing: border-box; min-height: 88px; padding: 10px; border-radius: 10px; resize: vertical;
+  border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: 16px/1.4 var(--f-body); }
+.answer.off textarea, .answer.off .row { display: none; }
+@media (max-width: 759px) {
+  /* Held upright, two desk screens side by side are unreadable: one picture, the full width, with a
+     Before / After switch, cropped to what changed. A tap opens the whole screen. */
+  :root.phone .pair { grid-template-columns: 1fr; }
+  :root.phone .pair[data-show="after"] .pic.was, :root.phone .pair[data-show="before"] .pic.now { display: none; }
+  :root.phone .pair .pic-label { display: none; }
+  :root.phone .switch.row { display: flex; }
+  :root.phone .frame { padding-left: 0; }
+  :root.phone .tick { display: none; }
+  :root.phone .frame.cropped { overflow: hidden; aspect-ratio: var(--ar); border: 1px solid var(--line); border-radius: 8px; }
+  :root.phone .frame.cropped .stage { position: absolute; width: var(--w); left: var(--l); top: var(--t); }
+  :root.phone .frame.cropped img { border: 0; border-radius: 0; max-width: none; }
+}
+dialog.view { border: 0; padding: 0; margin: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none;
+  background: var(--bg); color: var(--ink); }
+dialog.view[open] { display: grid; grid-template-rows: 1fr auto; }
+.view .pan { overflow: auto; overscroll-behavior: contain; touch-action: pan-x pan-y; min-height: 0; min-width: 0; padding-top: env(safe-area-inset-top, 0px); }
+.view .pan img { display: block; max-width: none; height: auto; }
+.view .stage { display: block; width: max-content; }
+.view .tick { display: none; }
+.view .bar { display: flex; flex-wrap: wrap; gap: 8px; border-top: 1px solid var(--line); background: var(--surface); padding-block: 8px calc(8px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.view .bar .close { margin-left: auto; }
 </style>
 
 <div class="wrap">
@@ -139,10 +198,16 @@ section.summary { background: var(--surface); border: 1px solid var(--line); bor
   </header>
   <nav class="strip" aria-label="Checks"><div class="strip-row"><ol id="strip"></ol>
     <button type="button" class="marks" id="marks" aria-pressed="true" hidden>Changes shown</button></div></nav>
-  <section class="zero" id="zero" hidden><h2>Finding #0: failed the phone or dark-mode sweep</h2><ul id="zero-list"></ul></section>
+  <section class="zero" id="zero" hidden><h2>Found while preparing this</h2><ul id="zero-list"></ul></section>
   <section class="summary" id="summary" hidden></section>
-  <div id="checks" style="display:grid;gap:16px"></div>
+  <div id="checks" style="display:grid;grid-template-columns:minmax(0,1fr);gap:16px"></div>
 </div>
+<nav class="foot" aria-label="Step through the checks"><button type="button" class="btn" id="back">Back</button>
+  <span class="mono" id="step" aria-live="polite"></span><button type="button" class="btn next" id="next">Next</button></nav>
+<dialog class="view" id="view" aria-label="The whole screen"><div class="pan" id="pan" tabindex="0"></div>
+  <div class="bar"><button type="button" class="btn" id="v-swap">Show before</button>
+    <button type="button" class="btn" id="v-out" aria-label="Zoom out">&minus;</button><button type="button" class="btn" id="v-in" aria-label="Zoom in">+</button>
+    <button type="button" class="btn" id="v-fit">Fit</button><button type="button" class="btn close" id="v-close">Close</button></div></dialog>
 
 <script id="walk-data" type="application/json">__WALK_DATA__</script>
 <script>
@@ -150,7 +215,12 @@ section.summary { background: var(--surface); border: 1px solid var(--line); bor
   "use strict";
   var data = JSON.parse(document.getElementById("walk-data").textContent);
   var notes = {};          // check number -> {state, slice, note}, live from the db when it answers
+  var answers = {};        // check number -> {verdict, text, choices, about}: Ben's own, typed on a phone
   var summary = null;
+  var db = null;
+  var VERDICTS = { ok: "OK", work: "Needs work", question: "Question" };
+  var ANSWER_STATE = { ok: "ok", work: "noted", question: "recheck" };
+  var LOCAL = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\]|[^\/]*\.(localhost|test))([:\/]|$)/i;
   var STATE_WORDS = { open: "To check", noted: "Noted", ok: "Looks right", fixed: "Fixed: re-check", recheck: "Re-check", regression: "Regression" };
 
   function el(tag, attrs, text) {
@@ -159,14 +229,18 @@ section.summary { background: var(--surface); border: 1px solid var(--line); bor
     if (text != null) n.textContent = text;
     return n;
   }
-  function stateOf(c) { var n = notes[c.n]; return (n && n.state) || c.state || "open"; }
+  function noted(c) { var n = notes[c.n]; return (n && n.state) || c.state || "open"; }
+  // Ben's answer stands until Claude moves the check on (fixed, re-check): `about` is the state it answered.
+  function answered(c) { var a = answers[c.n]; return a && VERDICTS[a.verdict] && (a.about || "open") === noted(c) ? a : null; }
+  function stateOf(c) { var a = answered(c); return a ? ANSWER_STATE[a.verdict] : noted(c); }
 
   function renderHead() {
     document.getElementById("title").textContent = data.title;
     var meta = document.getElementById("meta");
     meta.textContent = "";
     var mode = data.mode === "watch" ? "Watch mode: recorded by Claude" : "Desk mode: walk it on " + (data.server || "the walkthrough server");
-    meta.appendChild(el("span", { "class": "pill" }, mode));
+    meta.appendChild(el("span", { "class": "pill desk-only" }, mode));
+    meta.appendChild(el("span", { "class": "pill phone-only" }, "Answer each check here"));
     if (data.date) meta.appendChild(el("span", null, data.date));
     if (data.range) meta.appendChild(el("span", null, data.range));
     var done = data.checks.filter(function (c) { return stateOf(c) !== "open"; }).length;
@@ -180,11 +254,14 @@ section.summary { background: var(--surface); border: 1px solid var(--line); bor
 
   function renderStrip() {
     var ol = document.getElementById("strip"); ol.textContent = "";
+    var first = el("li", { "class": "phone-only" });
+    first.appendChild(el("a", { href: "#start", "class": "start state-open" }, "Start")); ol.appendChild(first);
     data.checks.forEach(function (c) {
       var li = el("li");
       var a = el("a", { href: "#c" + c.n, "class": "state-" + stateOf(c), "aria-label": "Check " + c.n + ": " + STATE_WORDS[stateOf(c)] }, String(c.n));
       li.appendChild(a); ol.appendChild(li);
     });
+    markStrip();
   }
 
   function renderCheck(c) {
@@ -206,10 +283,17 @@ section.summary { background: var(--surface); border: 1px solid var(--line); bor
       art.appendChild(see);
     }
     if (c.where) {
-      var w = el("p", { "class": "where muted" });
+      var w = el("p", { "class": "where muted" + (LOCAL.test(c.where) ? " desk-only" : "") });
       if (data.mode !== "watch" && /^https?:/.test(c.where)) { w.appendChild(el("a", { href: c.where, target: "_blank", rel: "noopener" }, c.where)); }
       else { w.appendChild(el("span", { "class": "mono" }, c.where)); }
       art.appendChild(w);
+    }
+    if ((c.found || []).length) {
+      var prep = el("div", { "class": "prep" });
+      prep.appendChild(el("b", null, "Found while preparing this"));
+      var pl = el("ul");
+      c.found.forEach(function (f) { pl.appendChild(el("li", null, f)); });
+      prep.appendChild(pl); art.appendChild(prep);
     }
     var shots = c.shots || [];
     if (shots.length) {
@@ -217,34 +301,43 @@ section.summary { background: var(--surface); border: 1px solid var(--line); bor
       shots.forEach(function (s) {
         var li = el("li", s.stopped ? { "class": "stopped" } : null);
         var fig = el("figure");
-        function picture(url, label, boxes) {
-          var box = el("div", { "class": "pic" });
+        function picture(url, label, boxes, other, cls) {
+          var box = el("div", { "class": "pic " + cls });
           if (label) box.appendChild(el("span", { "class": "pic-label" }, label));
           var a = el("a", { href: url, target: "_blank", rel: "noopener", "class": "frame" });
-          a.appendChild(el("img", { src: url, alt: (label ? label + ": " : "") + s.caption, loading: "lazy" }));
-          (boxes || []).forEach(function (b) {
-            // The picture starts 10px in (the gutter), so a box is placed within calc(100% - 10px).
-            var moved = b[4] === "moved";
-            var m = el("span", { "class": moved ? "mark moved" : "mark", "aria-hidden": "true" });
-            m.style.left = "calc(10px + (100% - 10px) * " + b[0] + ")";
-            m.style.width = "calc((100% - 10px) * " + (b[2] - b[0]) + ")";
-            m.style.top = (b[1] * 100) + "%"; m.style.height = ((b[3] - b[1]) * 100) + "%";
-            a.appendChild(m);
-            if (moved) return;               // a move is not a change: no gutter tick
-            var t = el("span", { "class": "tick", "aria-hidden": "true" });
-            t.style.top = (b[1] * 100) + "%"; t.style.height = ((b[3] - b[1]) * 100) + "%";
-            a.appendChild(t);
+          var stage = el("span", { "class": "stage" });
+          var img = el("img", { alt: (label ? label + ": " : "") + s.caption, loading: "lazy" });
+          var r = region(boxes, other);
+          if (r) img.addEventListener("load", function () { crop(a, img, r); });
+          img.src = url;
+          stage.appendChild(img);
+          drawMarks(stage, boxes);
+          a.appendChild(stage);
+          a.addEventListener("click", function (e) {
+            if (!document.documentElement.classList.contains("phone")) return;
+            e.preventDefault(); openView(s, cls === "was", r);
           });
           box.appendChild(a);
           return box;
         }
         if (s.url && s.before_url) {
           var pair = el("div", { "class": "pair" });
-          pair.appendChild(picture(s.before_url, "Before", s.before_boxes));
-          pair.appendChild(picture(s.url, "After", s.boxes));
+          pair.setAttribute("data-show", "after");
+          var sw = el("div", { "class": "switch row", role: "group", "aria-label": "Which picture" });
+          ["before", "after"].forEach(function (k) {
+            var b = el("button", { type: "button", "class": "btn", "aria-pressed": String(k === "after") }, k === "before" ? "Before" : "After");
+            b.addEventListener("click", function () {
+              pair.setAttribute("data-show", k);
+              Array.prototype.forEach.call(sw.children, function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+            });
+            sw.appendChild(b);
+          });
+          fig.appendChild(sw);
+          pair.appendChild(picture(s.before_url, "Before", s.before_boxes, s.boxes, "was"));
+          pair.appendChild(picture(s.url, "After", s.boxes, s.before_boxes, "now"));
           fig.appendChild(pair);
         } else if (s.url) {
-          fig.appendChild(picture(s.url, null, s.boxes));
+          fig.appendChild(picture(s.url, null, s.boxes, null, "now"));
         } else if (!s.stopped) {
           fig.appendChild(el("p", { "class": "muted" }, "Picture uploading…"));
         }
@@ -274,18 +367,234 @@ section.summary { background: var(--surface); border: 1px solid var(--line); bor
       fd.appendChild(fl);
       art.appendChild(fd);
     }
-    var n = notes[c.n] || {};
-    var v = el("div", { "class": "verdict" });
-    v.appendChild(el("span", { "class": "pill" }, STATE_WORDS[stateOf(c)] + (n.slice ? " · " + n.slice : "")));
-    if (n.note) v.appendChild(el("p", { "class": "note" }, n.note));
-    art.appendChild(v);
+    (c.asks || []).forEach(function (q) { art.appendChild(renderAsk(c, q)); });
+    art.appendChild(el("div", { "class": "verdict" }));
+    art.appendChild(renderAnswer(c));
     return art;
+  }
+
+  // ---- pictures: marks, the crop to what changed, and the full-screen view
+  function drawMarks(stage, boxes) {
+    (boxes || []).forEach(function (b) {
+      var moved = b[4] === "moved";
+      var m = el("span", { "class": moved ? "mark moved" : "mark", "aria-hidden": "true" });
+      m.style.left = (b[0] * 100) + "%"; m.style.width = ((b[2] - b[0]) * 100) + "%";
+      m.style.top = (b[1] * 100) + "%"; m.style.height = ((b[3] - b[1]) * 100) + "%";
+      stage.appendChild(m);
+      if (moved) return;               // a move is not a change: no gutter tick
+      var t = el("span", { "class": "tick", "aria-hidden": "true" });
+      t.style.top = (b[1] * 100) + "%"; t.style.height = ((b[3] - b[1]) * 100) + "%";
+      stage.appendChild(t);
+    });
+  }
+  // What changed, with room round it: never narrower than 40% of the picture, and none when it is most of
+  // it. A picture with no box of its own (the part was added) is cropped to its twin's.
+  function region(boxes, other) {
+    function real(list) { return (list || []).filter(function (b) { return b[4] !== "moved"; }); }
+    var use = real(boxes).length ? real(boxes) : real(other);
+    // A speck (a counter in the menu) never widens the crop: it is kept only where the rest already reaches.
+    var big = use.filter(function (b) { return (b[2] - b[0]) * (b[3] - b[1]) >= 0.0006; });
+    if (big.length) use = big;
+    if (!use.length) return null;
+    var x0 = 1, y0 = 1, x1 = 0, y1 = 0;
+    use.forEach(function (b) { x0 = Math.min(x0, b[0]); y0 = Math.min(y0, b[1]); x1 = Math.max(x1, b[2]); y1 = Math.max(y1, b[3]); });
+    function span(a, b, pad, least) {
+      a -= pad; b += pad;
+      if (b - a < least) { var mid = (a + b) / 2; a = mid - least / 2; b = mid + least / 2; }
+      if (a < 0) { b -= a; a = 0; }
+      if (b > 1) { a -= b - 1; b = 1; }
+      return [Math.max(0, a), Math.min(1, b)];
+    }
+    var x = span(x0, x1, 0.02, 0.4), y = span(y0, y1, 0.02, 0.12);
+    if ((x[1] - x[0]) * (y[1] - y[0]) > 0.8) return null;
+    return [x[0], y[0], x[1], y[1]];
+  }
+  function crop(frame, img, r) {
+    var cw = r[2] - r[0], ch = r[3] - r[1];
+    frame.style.setProperty("--ar", String((cw * img.naturalWidth) / (ch * img.naturalHeight)));
+    frame.style.setProperty("--w", (100 / cw) + "%");
+    frame.style.setProperty("--l", (-100 * r[0] / cw) + "%");
+    frame.style.setProperty("--t", (-100 * r[1] / ch) + "%");
+    frame.classList.add("cropped");
+  }
+  var view = document.getElementById("view"), pan = document.getElementById("pan");
+  var vs = null;           // {shot, was, img, width}
+  function setWidth(w, cx, cy) {      // keep the point at (cx, cy) in the pane still while it zooms
+    if (!vs || !vs.img.naturalWidth) return;
+    var old = vs.width || w;
+    vs.width = Math.max(pan.clientWidth * 0.6, Math.min(vs.img.naturalWidth * 3, w));
+    var k = vs.width / old, left = (pan.scrollLeft + cx) * k - cx, top = (pan.scrollTop + cy) * k - cy;
+    vs.img.style.width = vs.width + "px";
+    pan.scrollLeft = left; pan.scrollTop = top;
+  }
+  function zoom(k) { if (vs) setWidth(vs.width * k, pan.clientWidth / 2, pan.clientHeight / 2); }
+  function showView(shot, was, r) {
+    var url = was ? shot.before_url : shot.url;
+    var img = el("img", { alt: (was ? "Before: " : "") + shot.caption });
+    var stage = el("span", { "class": "stage" });
+    vs = { shot: shot, was: was, img: img, width: 0 };
+    stage.style.position = "relative";
+    pan.textContent = ""; stage.appendChild(img); drawMarks(stage, was ? shot.before_boxes : shot.boxes); pan.appendChild(stage);
+    img.addEventListener("load", function () {
+      if (vs.img !== img) return;
+      var fit = pan.clientWidth;
+      vs.width = img.naturalWidth <= 800 ? fit : Math.max(fit, img.naturalWidth * 0.8);
+      img.style.width = vs.width + "px";
+      var h = vs.width * img.naturalHeight / img.naturalWidth;
+      if (r) { pan.scrollLeft = r[0] * vs.width; pan.scrollTop = r[1] * h; }
+      else { pan.scrollLeft = 0; pan.scrollTop = 0; }
+    });
+    img.src = url;
+    var swap = document.getElementById("v-swap");
+    swap.hidden = !(shot.url && shot.before_url);
+    swap.textContent = was ? "Show after" : "Show before";
+  }
+  function openView(shot, was, r) { if (!view.open) view.showModal(); showView(shot, was, r); }
+  document.getElementById("v-close").addEventListener("click", function () { view.close(); });
+  document.getElementById("v-in").addEventListener("click", function () { zoom(1.4); });
+  document.getElementById("v-out").addEventListener("click", function () { zoom(1 / 1.4); });
+  document.getElementById("v-fit").addEventListener("click", function () { if (vs) setWidth(pan.clientWidth, 0, 0); });
+  document.getElementById("v-swap").addEventListener("click", function () {
+    if (!vs) return;
+    var s = vs.shot, was = !vs.was;
+    showView(s, was, was ? region(s.before_boxes, s.boxes) : region(s.boxes, s.before_boxes));
+  });
+  var pinch = null;
+  function gap(e) { return Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); }
+  pan.addEventListener("touchstart", function (e) { pinch = e.touches.length === 2 && vs ? { gap: gap(e), width: vs.width } : null; }, { passive: true });
+  pan.addEventListener("touchmove", function (e) {
+    if (!pinch || e.touches.length !== 2) return;
+    e.preventDefault();
+    var box = pan.getBoundingClientRect();
+    setWidth(pinch.width * gap(e) / pinch.gap, (e.touches[0].clientX + e.touches[1].clientX) / 2 - box.left,
+      (e.touches[0].clientY + e.touches[1].clientY) / 2 - box.top);
+  }, { passive: false });
+  pan.addEventListener("touchend", function () { pinch = null; }, { passive: true });
+
+  // ---- Ben's answer, on a phone: answers/c<n> is his, checks/c<n> is Claude's, so neither overwrites the other
+  function key(n) { return "walk-draft-" + (data.title || "") + "-" + n; }
+  function draft(n, v) {
+    try { if (v === undefined) return localStorage.getItem(key(n)); if (v === null) localStorage.removeItem(key(n)); else localStorage.setItem(key(n), v); } catch (e) {}
+    return null;
+  }
+  var writing = {}, waiting = {};
+  function say(n, text) { var m = document.querySelector("#c" + n + " .saved"); if (m) m.textContent = text; }
+  function save(c, patch) {
+    var a = Object.assign({ n: c.n, verdict: "", text: "", choices: {} }, answers[c.n] || {}, patch, { about: noted(c) });
+    answers[c.n] = a; refresh();
+    if (!db) { say(c.n, "Not saved: this page can't reach its notes. Say it in chat."); return; }
+    waiting[c.n] = a; say(c.n, "Saving…");
+    if (!writing[c.n]) flush(c.n);
+  }
+  function flush(n) {                  // one write at a time per check; the newest answer wins
+    var a = waiting[n]; delete waiting[n]; writing[n] = true;
+    db.doc("answers/c" + n).set(a).then(function () {
+      writing[n] = false;
+      if (waiting[n]) { flush(n); return; }
+      if (draft(n) === a.text) draft(n, null);
+      say(n, "Saved");
+    }, function () {
+      writing[n] = false;
+      if (waiting[n]) { flush(n); return; }
+      say(n, "Not saved. Tap your answer again, or say it in chat.");
+    });
+  }
+  function renderAsk(c, q) {
+    var d = el("div", { "class": "ask" });
+    d.appendChild(el("b", null, "Your decision"));
+    d.appendChild(el("p", null, q.q));
+    if (q.recommend) d.appendChild(el("p", { "class": "muted" }, "Recommended: " + q.recommend));
+    var row = el("div", { "class": "choices row", "data-ask": q.id, role: "group", "aria-label": q.q });
+    (q.options || ["Agree", "Change"]).forEach(function (o) {
+      var b = el("button", { type: "button", "class": "btn", "aria-pressed": "false" }, o);
+      b.addEventListener("click", function () {
+        var ch = Object.assign({}, (answers[c.n] || {}).choices); ch[q.id] = o; save(c, { choices: ch });
+      });
+      row.appendChild(b);
+    });
+    d.appendChild(row);
+    return d;
+  }
+  function renderAnswer(c) {
+    var d = el("div", { "class": "answer", "data-n": c.n });
+    var row = el("div", { "class": "row", role: "group", "aria-label": "Your answer to check " + c.n });
+    Object.keys(VERDICTS).forEach(function (k) {
+      var b = el("button", { type: "button", "class": "btn", "data-verdict": k, "aria-pressed": "false" }, VERDICTS[k]);
+      b.addEventListener("click", function () { save(c, { verdict: k, text: area.value.trim() }); });
+      row.appendChild(b);
+    });
+    var area = el("textarea", { "aria-label": "Your note on check " + c.n, placeholder: "Your note (saved when you leave the box)" });
+    area.value = draft(c.n) || "";
+    area.addEventListener("input", function () { draft(c.n, area.value); say(c.n, ""); });
+    area.addEventListener("change", function () {
+      var mine = answers[c.n] || {};
+      if (area.value.trim() === (mine.text || "")) return;
+      save(c, { text: area.value.trim(), verdict: mine.verdict || "work" });
+    });
+    d.appendChild(row); d.appendChild(area);
+    d.appendChild(el("p", { "class": "saved status-line", role: "status" }));
+    return d;
+  }
+  // Notes and answers land in place: a card is never rebuilt under a half-typed note.
+  function renderNotes() {
+    data.checks.forEach(function (c) {
+      var art = document.getElementById("c" + c.n); if (!art) return;
+      var n = notes[c.n] || {}, a = answers[c.n], now = answered(c), st = stateOf(c);
+      art.className = "check state-" + st + (art.classList.contains("on") ? " on" : "");
+      var v = art.querySelector(".verdict"); v.textContent = "";
+      v.appendChild(el("span", { "class": "pill" }, now ? "You: " + VERDICTS[now.verdict] : STATE_WORDS[st] + (n.slice ? " · " + n.slice : "")));
+      if (n.note) v.appendChild(el("p", { "class": "note" }, n.note));
+      if (a && a.text) v.appendChild(el("p", { "class": "note muted" }, "Your note: " + a.text));
+      Object.keys((a && a.choices) || {}).forEach(function (id) {
+        var q = (c.asks || []).filter(function (x) { return x.id === id; })[0];
+        if (q) v.appendChild(el("p", { "class": "note muted" }, "You chose: " + a.choices[id] + " (" + q.q + ")"));
+      });
+      art.querySelectorAll("[data-verdict]").forEach(function (b) { b.setAttribute("aria-pressed", String(!!now && now.verdict === b.getAttribute("data-verdict"))); });
+      art.querySelectorAll(".choices").forEach(function (r) {
+        var got = ((a && a.choices) || {})[r.getAttribute("data-ask")];
+        Array.prototype.forEach.call(r.children, function (b) { b.setAttribute("aria-pressed", String(b.textContent === got)); });
+      });
+      var area = art.querySelector("textarea");
+      if (document.activeElement !== area && draft(c.n) == null) area.value = (a && a.text) || "";
+    });
   }
 
   function renderChecks() {
     var box = document.getElementById("checks"); box.textContent = "";
     data.checks.forEach(function (c) { box.appendChild(renderCheck(c)); });
+    renderNotes();
   }
+
+  // ---- one check at a time on a phone; the hash says which, so a link and the Back button both work
+  var at = 0;              // 0 = the start page, then 1..n by position
+  function markStrip() {
+    document.querySelectorAll("#strip a").forEach(function (a, i) {
+      if (i === at) { a.setAttribute("aria-current", "step"); } else { a.removeAttribute("aria-current"); }
+    });
+  }
+  function showStep(jump) {
+    var id = location.hash.slice(1), i = data.checks.findIndex(function (c) { return "c" + c.n === id; });
+    at = i + 1;
+    document.documentElement.classList.toggle("at-start", at === 0);
+    data.checks.forEach(function (c, k) { document.getElementById("c" + c.n).classList.toggle("on", k + 1 === at); });
+    document.getElementById("step").textContent = at ? at + " of " + data.checks.length : "Start";
+    document.getElementById("back").disabled = at === 0;
+    var next = document.getElementById("next");
+    next.textContent = at === data.checks.length ? "Finish" : "Next";
+    markStrip();
+    if (jump && document.documentElement.classList.contains("phone")) {
+      window.scrollTo(0, 0);
+      var cur = document.querySelector("#strip [aria-current]"), ol = document.getElementById("strip");
+      if (cur) ol.scrollLeft = cur.offsetLeft - ol.offsetLeft - ol.clientWidth / 2 + cur.offsetWidth / 2;
+    }
+  }
+  function go(i) { location.hash = i > 0 && i <= data.checks.length ? "c" + data.checks[i - 1].n : "start"; }
+  document.getElementById("back").addEventListener("click", function () { go(at - 1); });
+  document.getElementById("next").addEventListener("click", function () { go(at + 1); });
+  window.addEventListener("hashchange", function () { showStep(true); });
+  var small = window.matchMedia("(max-width: 759px), (max-height: 500px) and (pointer: coarse)");
+  function setPhone() { document.documentElement.classList.toggle("phone", small.matches); }
+  small.addEventListener("change", setPhone);
 
   function renderSummary() {
     var s = document.getElementById("summary");
@@ -311,8 +620,8 @@ section.summary { background: var(--surface); border: 1px solid var(--line); bor
     if (summary.doc) s.appendChild(el("p", { "class": "muted mono" }, "Written up in " + summary.doc));
   }
 
-  function renderAll() { renderHead(); renderStrip(); renderSummary(); renderChecks(); }
-  renderAll();
+  function refresh() { renderHead(); renderStrip(); renderSummary(); renderNotes(); }
+  setPhone(); renderHead(); renderSummary(); renderChecks(); renderStrip(); showStep(true);
 
   // The change marks are a layer over the true screen: one switch hides them everywhere.
   var marksBtn = document.getElementById("marks");
@@ -331,20 +640,29 @@ section.summary { background: var(--surface); border: 1px solid var(--line); bor
     marksBtn.addEventListener("click", function () { setMarks(marksBtn.getAttribute("aria-pressed") !== "true"); });
   }
 
-  // Live notes: Claude writes checks/c<n> and meta/summary as Ben talks; the page only reads.
-  if (!window.claude || !window.claude.use) return;
+  // Live notes: Claude writes checks/c<n> and meta/summary as Ben talks; the page writes only answers/c<n>.
   var live = document.getElementById("live");
-  window.claude.use("db").then(function (db) {
-    if (!db) { live.textContent = "Notes are added to this page when Claude republishes it."; return; }
+  function noAnswers() { document.querySelectorAll(".answer").forEach(function (d) { d.classList.add("off"); d.querySelector(".saved").textContent = "Answers can't be saved here: give them in chat, by check number."; }); }
+  if (!window.claude || !window.claude.use) { noAnswers(); return; }
+  window.claude.use("db").then(function (got) {
+    db = got;
+    if (!db) { live.textContent = "Notes are added to this page when Claude republishes it."; noAnswers(); return; }
     var timer = setTimeout(function () { live.textContent = "Can't reach the notes yet; they will appear when the connection returns."; }, 10000);
     function settled(snap) { if (!snap.metadata.fromCache) { clearTimeout(timer); live.textContent = "Live: your notes appear on each check as you give them."; } }
+    function stopped() { clearTimeout(timer); live.textContent = "Live notes stopped; reload the page to see the latest."; }
     db.collection("checks").onSnapshot(function (snap) {
       notes = {};
       snap.docs.forEach(function (d) { var b = d.data(); if (b && b.n != null) notes[b.n] = b; });
-      settled(snap); renderAll();
-    }, function () { clearTimeout(timer); live.textContent = "Live notes stopped; reload the page to see the latest."; });
+      settled(snap); refresh();
+    }, stopped);
+    db.collection("answers").onSnapshot(function (snap) {
+      var got = {};
+      snap.docs.forEach(function (d) { var b = d.data(); if (b && b.n != null) got[b.n] = b; });
+      Object.keys(answers).forEach(function (n) { if (writing[n] || waiting[n]) got[n] = answers[n]; });   // ours is newer until it lands
+      answers = got; settled(snap); refresh();
+    }, stopped);
     db.doc("meta/summary").onSnapshot(function (snap) {
-      summary = snap.exists ? snap.data() : null; settled(snap); renderAll();
+      summary = snap.exists ? snap.data() : null; settled(snap); refresh();
     }, function () {});
   });
 })();
