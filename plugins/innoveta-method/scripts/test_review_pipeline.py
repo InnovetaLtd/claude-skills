@@ -1,7 +1,8 @@
-"""Tests for the review pipeline's pure parts (stdlib only):  python -m unittest test_review_pipeline
+"""Tests for the review pipeline:  python -m unittest test_review_pipeline   (stdlib; the phone page tests need Playwright)
 
 surface_record's walk list and checklist page, and review_report's reading of the records. Recording
 itself needs a browser and a running app; it is proved by a real run, not here."""
+import importlib.util
 import json
 import tempfile
 import unittest
@@ -16,6 +17,9 @@ SCREENS = [
                'steps': [{'shot': 'the order'}]}]},
     {'slug': 'ack', 'title': 'Acknowledgement', 'setups': ['empty', 'typical'], 'job': 'Issue the ack'},
 ]
+
+
+DATA_TAG = '<script id="walk-data" type="application/json">'
 
 
 class WalkListTests(unittest.TestCase):
@@ -63,6 +67,167 @@ class PageTests(unittest.TestCase):
         walk = {'title': 'T', 'checks': [{'n': 1, 'title': '</script><script>alert(1)</script>'}]}
         html = surface_record.build_page(walk, {'walks': []})
         self.assertNotIn('</script><script>alert', html)
+
+
+@unittest.skipUnless(importlib.util.find_spec('playwright'), 'needs Playwright')
+class PhonePageTests(unittest.TestCase):
+    """The page on a phone: one check at a time, one readable picture, and an answer that is kept."""
+
+    DB = """window.__rows = {}; window.__subs = {};
+      window.claude = {use: async () => ({
+        collection: (c) => ({onSnapshot: (ok) => { window.__subs[c] = ok;
+          ok({docs: [], metadata: {fromCache: false}}); }}),
+        doc: (p) => ({onSnapshot: (ok) => ok({exists: false, metadata: {fromCache: false}}),
+          set: async (v) => { if (window.__fail) throw new Error('no'); window.__rows[p] = v; }})})};"""
+
+    @classmethod
+    def setUpClass(cls):
+        from playwright.sync_api import sync_playwright
+        cls.pw = sync_playwright().start()
+        for channel in ({}, {'channel': 'msedge'}):
+            try:
+                cls.browser = cls.pw.chromium.launch(**channel)
+                return
+            except Exception:
+                continue
+        cls.pw.stop()
+        raise unittest.SkipTest('no browser')
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.browser.close()
+        cls.pw.stop()
+
+    def open(self, width=390, height=844, touch=True, hash_=''):
+        from PIL import Image
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        for name in ('a.jpg', 'b.jpg'):
+            Image.new('RGB', (1280, 2000), 'white').save(Path(tmp.name) / name)
+        shot = {'caption': 'the card', 'url': 'a.jpg', 'before_url': 'b.jpg', 'stopped': False,
+                'boxes': [[0.5, 0.4, 0.7, 0.45], [0.01, 0.1, 0.02, 0.105]], 'before_boxes': []}
+        walk = {'title': 'T', 'mode': 'desk', 'server': 'http://localhost:1', 'finding0': ['Blocks the deploy'],
+                'checks': [{'n': 1, 'title': 'One', 'where': 'http://localhost:1/x/', 'found': ['A small letter']},
+                           {'n': 2, 'title': 'Two', 'asks': [{'id': 'q1', 'q': 'Keep it?', 'recommend': 'keep'}]}]}
+        walk['checks'] += [{'n': n, 'title': f'Check {n}', 'shapes': ['a data shape that runs on ' * 3]}
+                           for n in range(3, 21)]
+        # The shots go straight into the page's data: build_page fills them only from a manifest.
+        head, rest = surface_record.build_page(walk, {'walks': []}).split(DATA_TAG)
+        for check in walk['checks']:
+            check['shots'] = [shot] if check['n'] == 1 else []
+        page_file = Path(tmp.name) / 'p.html'
+        page_file.write_text('<!doctype html><meta charset=utf8><meta name=viewport content="width=device-width,'
+                             'initial-scale=1">' + head + DATA_TAG + json.dumps(walk)
+                             + rest[rest.index('</script>'):], encoding='utf-8')
+        ctx = self.browser.new_context(viewport={'width': width, 'height': height}, has_touch=touch, is_mobile=touch)
+        self.addCleanup(ctx.close)
+        page = ctx.new_page()
+        page.route('**/fonts.g*/**', lambda r: r.abort())
+        self.errors = []
+        page.on('pageerror', lambda e: self.errors.append(str(e)))
+        page.add_init_script(self.DB)
+        page.goto(page_file.as_uri() + hash_)
+        self.addCleanup(lambda: self.assertEqual(self.errors, []))
+        return page
+
+    def test_one_check_at_a_time_and_no_sideways_scroll(self):
+        page = self.open()
+        self.assertTrue(page.is_visible('#zero'))
+        self.assertFalse(page.is_visible('#c1'))
+        page.click('#next')
+        page.wait_for_selector('#c1', state='visible')
+        self.assertFalse(page.is_visible('#c2'))
+        self.assertFalse(page.is_visible('#zero'))
+        self.assertFalse(page.is_visible('#c1 .where'), 'a phone cannot open the dev server')
+        self.assertTrue(page.is_visible('#c1 .prep'))
+        for n in (1, 2, 3, 20):
+            page.evaluate(f"location.hash = 'c{n}'")
+            page.wait_for_selector(f'#c{n}', state='visible')
+            self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), 390, f'check {n}')
+            self.assertTrue(page.locator('#strip [aria-current]').evaluate(
+                'a => { const r = a.getBoundingClientRect(); return r.left >= 0 && r.right <= 390 }'), f'strip {n}')
+            nxt = page.locator('#next').bounding_box()
+            self.assertLessEqual(nxt['x'] + nxt['width'], 390)
+
+    def test_upright_shows_one_cropped_picture_with_a_switch(self):
+        page = self.open(hash_='#c1')
+        page.wait_for_selector('#c1 .now .cropped')
+        self.assertFalse(page.is_visible('#c1 .was'))
+        img = page.locator('#c1 .now img').bounding_box()
+        frame = page.locator('#c1 .now .frame').bounding_box()
+        self.assertGreater(img['width'], 2 * frame['width'])
+        mark = page.locator('#c1 .now .mark').first.bounding_box()
+        self.assertGreaterEqual(mark['x'], frame['x'])
+        self.assertLessEqual(mark['x'] + mark['width'], frame['x'] + frame['width'])
+        self.assertGreaterEqual(mark['y'], frame['y'])
+        self.assertLessEqual(mark['y'] + mark['height'], frame['y'] + frame['height'])
+        page.click('#c1 .switch button:has-text("Before")')
+        page.wait_for_selector('#c1 .was .cropped')
+        self.assertFalse(page.is_visible('#c1 .now'))
+
+    def test_a_tap_opens_the_whole_screen_and_it_zooms_and_closes(self):
+        page = self.open(hash_='#c1')
+        page.wait_for_selector('#c1 .now .cropped')
+        page.tap('#c1 .now .frame')
+        page.wait_for_function("parseFloat(document.querySelector('#pan img').style.width) > 900")
+        before = page.locator('#pan img').bounding_box()['width']
+        page.click('#v-in')
+        self.assertGreater(page.locator('#pan img').bounding_box()['width'], before)
+        page.click('#v-swap')
+        page.wait_for_function("document.querySelector('#pan img').src.endsWith('b.jpg')")
+        page.click('#v-close')
+        self.assertFalse(page.is_visible('#pan'))
+
+    def test_an_answer_is_saved_beside_claudes_note_never_over_it(self):
+        page = self.open(hash_='#c1')
+        page.fill('#c1 textarea', 'too small')
+        page.click('#c1 [data-verdict=work]')
+        page.wait_for_function("document.querySelector('#c1 .saved').textContent === 'Saved'")
+        row = page.evaluate("window.__rows['answers/c1']")
+        self.assertEqual((row['verdict'], row['text'], row['about']), ('work', 'too small', 'open'))
+        self.assertEqual(list(page.evaluate('window.__rows')), ['answers/c1'])
+        page.evaluate("window.__subs.checks({docs: [{data: () => ({n: 1, state: 'fixed', note: 'bigger'})}],"
+                      " metadata: {fromCache: false}})")
+        self.assertIn('Fixed: re-check', page.inner_text('#c1 .verdict'))
+        self.assertIn('too small', page.inner_text('#c1 .verdict'))
+        page.click('#c1 [data-verdict=ok]')
+        self.assertIn('You: OK', page.inner_text('#c1 .verdict'))
+
+    def test_a_note_arriving_does_not_touch_one_being_typed(self):
+        page = self.open(hash_='#c1')
+        page.focus('#c1 textarea')
+        page.keyboard.type('half a no')
+        page.evaluate("window.__subs.checks({docs: [{data: () => ({n: 2, state: 'ok'})}],"
+                      " metadata: {fromCache: false}})")
+        page.keyboard.type('te')
+        self.assertEqual(page.input_value('#c1 textarea'), 'half a note')
+
+    def test_a_failed_save_says_so_and_keeps_the_words(self):
+        page = self.open(hash_='#c1')
+        page.evaluate('window.__fail = true')
+        page.fill('#c1 textarea', 'kept')
+        page.click('#c1 [data-verdict=question]')
+        page.wait_for_function("document.querySelector('#c1 .saved').textContent.startsWith('Not saved')")
+        self.assertEqual(page.input_value('#c1 textarea'), 'kept')
+
+    def test_a_decision_is_chosen_on_its_check(self):
+        page = self.open(hash_='#c2')
+        page.click('#c2 .choices button:has-text("Change")')
+        page.wait_for_function("(window.__rows['answers/c2'] || {}).choices")
+        self.assertEqual(page.evaluate("window.__rows['answers/c2'].choices"), {'q1': 'Change'})
+
+    def test_held_sideways_keeps_the_pair_side_by_side(self):
+        page = self.open(width=844, height=390, hash_='#c1')
+        self.assertTrue(page.is_visible('#c1 .was'))
+        self.assertTrue(page.is_visible('#c1 .now'))
+        self.assertTrue(page.is_visible('#next'))
+
+    def test_a_desk_keeps_the_plain_list(self):
+        page = self.open(width=1280, height=900, touch=False)
+        for shown in ('#c1', '#c2', '#zero', '#c1 .where', '#c1 .was', '#c1 .now', '#c2 .ask'):
+            self.assertTrue(page.is_visible(shown), shown)
+        for hidden in ('nav.foot', '#c1 .answer', '#c1 .switch', '#c2 .choices', 'a.start'):
+            self.assertFalse(page.is_visible(hidden), hidden)
 
 
 class MarkTests(unittest.TestCase):

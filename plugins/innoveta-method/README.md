@@ -63,7 +63,7 @@ templates/
   deploy-block.md            The `## Deploy` contract block for CLAUDE.md
   scope-appendix.md          Where an app's rulings, terms, screen registry and seed command live, for `scope`
   walkthrough-appendix.md    An app's throwaway-DB, server, seed, upload and landing commands, for `walkthrough`
-  walkthrough-checklist.html The checklist artifact page: step pictures, live notes from the artifact's database
+  walkthrough-checklist.html The checklist artifact page (desk and phone): step pictures, Ben's answers, live notes from the artifact's database
   working-preferences.md     Reusable Innoveta operating doctrines (edit per project)
 ```
 
